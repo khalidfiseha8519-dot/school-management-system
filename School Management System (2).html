@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>School Management System - Google Auth & Official Transcripts</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sidebar: '#0e1626',
+            sidebarHover: '#1c283c',
+            brandGreen: '#00ba70',
+            brandGreenHover: '#009a5c',
+            bgMain: '#f4f6f9',
+            cardBg: '#ffffff',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0e1626;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2a384e;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00ba70;
+    }
+
+    /* Print Specific Styles */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printableTranscriptArea, #printableTranscriptArea * {
+        visibility: visible;
+      }
+      #printableTranscriptArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 20px;
+        background: white;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-bgMain font-sans antialiased text-gray-800 h-screen overflow-hidden">
+
+  <!-- ================= AUTHENTICATION / LOGIN SCREEN ================= -->
+  <div id="loginScreen" class="fixed inset-0 z-50 bg-sidebar/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-gray-800">
+      
+      <!-- Modal Header -->
+      <div class="bg-sidebar p-6 text-center text-white border-b border-gray-800 relative">
+        <div class="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-brandGreen mx-auto mb-3 shadow-lg shadow-emerald-500/10">
+          <i class="fa-solid fa-school text-2xl"></i>
+        </div>
+        <h2 class="text-xl font-bold tracking-tight">School Management System</h2>
+        <p class="text-xs text-gray-400 mt-1">Sign in with your Google Workspace / Gmail account</p>
+      </div>
+
+      <!-- Login Form & Google OAuth -->
+      <div class="p-6 space-y-5">
+        
+        <!-- Google Sign-In Active Option -->
+        <button onclick="handleGoogleSignIn()" class="w-full py-3 px-4 border border-gray-300 rounded-xl font-semibold text-gray-700 bg-white hover:bg-gray-50 transition-all flex items-center justify-center gap-3 shadow-sm hover:shadow">
+          <svg class="w-5 h-5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+          </svg>
+          <span>Continue with Google / Gmail</span>
+        </button>
+
+        <div class="relative flex py-1 items-center">
+          <div class="flex-grow border-t border-gray-200"></div>
+          <span class="flex-shrink mx-3 text-xs text-gray-400 uppercase font-medium">Or enter details</span>
+          <div class="flex-grow border-t border-gray-200"></div>
+        </div>
+
+        <!-- Gmail Form -->
+        <form onsubmit="handleManualLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Gmail / User Address</label>
+            <div class="relative">
+              <i class="fa-solid fa-envelope absolute left-3.5 top-3 text-gray-400 text-sm"></i>
+              <input type="email" id="loginEmail" required placeholder="teacher@gmail.com or admin@gmail.com" class="w-full pl-10 pr-3.5 py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Password</label>
+            <div class="relative">
+              <i class="fa-solid fa-lock absolute left-3.5 top-3 text-gray-400 text-sm"></i>
+              <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full pl-10 pr-3.5 py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 bg-brandGreen hover:bg-brandGreenHover text-white text-sm font-semibold rounded-lg shadow-md transition-all">
+            Sign In
+          </button>
+        </form>
+
+        <!-- Quick Demo Profiles -->
+        <div class="pt-2 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+          <span>Preset Google accounts:</span>
+          <div class="flex gap-2">
+            <button onclick="quickFillGmail('admin@school.edu.et')" class="text-emerald-600 font-semibold hover:underline">Admin Gmail</button>
+            <button onclick="quickFillGmail('haile.teacher@gmail.com')" class="text-emerald-600 font-semibold hover:underline">Teacher Gmail</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Simulated Google OAuth Modal -->
+  <div id="googleAuthModal" class="fixed inset-0 z-50 bg-black/60 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
+      <div class="flex items-center gap-3 border-b border-gray-100 pb-3">
+        <svg class="w-6 h-6" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+        </svg>
+        <span class="font-bold text-gray-800 text-sm">Choose Google Account</span>
+      </div>
+      <div class="space-y-2">
+        <button onclick="confirmGoogleLogin('admin.principal@gmail.com', 'Dr. Abebe Tessema (Principal)', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=60')" class="w-full text-left p-3 hover:bg-gray-50 rounded-xl border border-gray-200 flex items-center gap-3">
+          <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=60" class="w-9 h-9 rounded-full object-cover">
+          <div>
+            <p class="font-bold text-xs text-gray-900">Dr. Abebe Tessema</p>
+            <p class="text-[11px] text-gray-500">admin.principal@gmail.com</p>
+          </div>
+        </button>
+        <button onclick="confirmGoogleLogin('haile.gebresilassie@gmail.com', 'Haile Gebre (Teacher)', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=60')" class="w-full text-left p-3 hover:bg-gray-50 rounded-xl border border-gray-200 flex items-center gap-3">
+          <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=60" class="w-9 h-9 rounded-full object-cover">
+          <div>
+            <p class="font-bold text-xs text-gray-900">Haile Gebre</p>
+            <p class="text-[11px] text-gray-500">haile.gebresilassie@gmail.com</p>
+          </div>
+        </button>
+      </div>
+      <button onclick="closeGoogleModal()" class="w-full text-center text-xs text-gray-500 py-2 hover:underline">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ================= MAIN SYSTEM INTERFACE ================= -->
+  <div id="mainApp" class="flex h-screen overflow-hidden opacity-30 blur-sm transition-all duration-300">
+
+    <!-- Mobile Overlay -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-black/50 z-20 hidden md:hidden" onclick="toggleSidebar()"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="w-64 bg-sidebar text-gray-300 flex flex-col fixed md:relative inset-y-0 left-0 z-30 transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out shrink-0 select-none no-print">
+      
+      <!-- Brand Header -->
+      <div class="px-5 py-5 flex items-center gap-3 border-b border-gray-800/80">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-brandGreen">
+          <i class="fa-solid fa-school text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-white font-semibold text-base leading-tight">School</h1>
+          <p class="text-xs text-gray-400">Management System</p>
+        </div>
+      </div>
+
+      <!-- Navigation Menu -->
+      <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-sm font-medium">
+        <a href="#" onclick="switchTab(event, 'dashboard')" class="nav-btn active flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-white bg-brandGreen shadow-md shadow-emerald-900/30 transition-all">
+          <i class="fa-solid fa-border-all w-5 text-center"></i>
+          <span>Dashboard</span>
+        </a>
+
+        <a href="#" onclick="switchTab(event, 'school-setting')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-sidebarHover transition-all">
+          <i class="fa-solid fa-sliders w-5 text-center"></i>
+          <span>School setting</span>
+        </a>
+
+        <a href="#" onclick="switchTab(event, 'student-registration')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-sidebarHover transition-all">
+          <i class="fa-solid fa-user-plus w-5 text-center"></i>
+          <span>Student registration</span>
+        </a>
+
+        <a href="#" onclick="switchTab(event, 'section-subsection')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-sidebarHover transition-all">
+          <i class="fa-solid fa-book-open w-5 text-center"></i>
+          <span>Section and subsection</span>
+        </a>
+
+        <a href="#" onclick="switchTab(event, 'payment-schedule')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-sidebarHover transition-all">
+          <i class="fa-solid fa-calendar-days w-5 text-center"></i>
+          <span>Payment schedule</span>
+        </a>
+
+        <a href="#" onclick="switchTab(event, 'payment-record')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-sidebarHover transition-all">
+          <i class="fa-solid fa-wallet w-5 text-center"></i>
+          <span>Payment record</span>
+        </a>
+
+        <a href="#" onclick="switchTab(event, 'unpaid-payment')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-sidebarHover transition-all">
+          <i class="fa-solid fa-clock-rotate-left w-5 text-center"></i>
+          <span>Unpaid payment</span>
+        </a>
+
+        <a href="#" onclick="switchTab(event, 'student-attendance')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-sidebarHover transition-all">
+          <i class="fa-solid fa-clipboard-user w-5 text-center"></i>
+          <span>Student attendance</span>
+        </a>
+
+        <a href="#" onclick="switchTab(event, 'test-result')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-sidebarHover transition-all">
+          <i class="fa-solid fa-graduation-cap w-5 text-center"></i>
+          <span>Test result</span>
+        </a>
+
+        <!-- Proof of results & Official Transcript -->
+        <a href="#" onclick="switchTab(event, 'proof-results')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-sidebarHover transition-all">
+          <i class="fa-solid fa-file-lines w-5 text-center"></i>
+          <span>Proof of results</span>
+          <span class="ml-auto text-[10px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded font-bold uppercase">Print</span>
+        </a>
+
+        <a href="#" onclick="switchTab(event, 'employee-register')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-sidebarHover transition-all">
+          <i class="fa-solid fa-users w-5 text-center"></i>
+          <span>Employee register</span>
+        </a>
+
+        <a href="#" onclick="switchTab(event, 'salary-calculation')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-sidebarHover transition-all">
+          <i class="fa-solid fa-calculator w-5 text-center"></i>
+          <span>Salary calculation</span>
+        </a>
+
+        <a href="#" onclick="switchTab(event, 'income-expenditure')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-sidebarHover transition-all">
+          <i class="fa-solid fa-receipt w-5 text-center"></i>
+          <span>Income and expenditure</span>
+        </a>
+      </nav>
+
+      <div class="p-3 border-t border-gray-800 text-xs text-gray-400 flex items-center justify-between">
+        <span>System Status</span>
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/20 text-emerald-400">Online</span>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+
+      <!-- Header Bar -->
+      <header class="bg-white border-b border-gray-200 px-4 md:px-8 py-3 flex items-center justify-between shadow-sm no-print">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleSidebar()" class="text-gray-600 hover:text-gray-900 focus:outline-none p-1 md:hidden">
+            <i class="fa-solid fa-bars text-xl"></i>
+          </button>
+          <span class="font-semibold text-gray-700 text-sm hidden sm:inline-block">Academic Year 2026/2027</span>
+        </div>
+
+        <!-- Google User Profile Header Badge -->
+        <div class="flex items-center gap-3">
+          <div id="googleBadge" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-lg border border-emerald-200">
+            <i class="fa-solid fa-circle-check text-emerald-600"></i> Google Verified
+          </div>
+
+          <div class="flex items-center gap-2.5 pl-3 border-l border-gray-200">
+            <img id="userAvatarImg" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=60" class="w-8 h-8 rounded-full object-cover border border-emerald-500">
+            <div class="text-left hidden sm:block">
+              <p id="userNameDisplay" class="text-xs font-bold text-gray-800">Dr. Abebe Tessema</p>
+              <p id="userEmailDisplay" class="text-[10px] text-gray-500">admin.principal@gmail.com</p>
+            </div>
+            <button onclick="handleLogout()" class="ml-2 text-xs text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition-all flex items-center gap-1 font-semibold" title="Sign Out">
+              <i class="fa-solid fa-arrow-right-from-bracket"></i>
+              <span class="hidden sm:inline">Logout</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scrollable Main View Content -->
+      <main class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6">
+
+        <!-- ================= TAB: DASHBOARD ================= -->
+        <section id="tab-dashboard" class="tab-content block space-y-6">
+          
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-gray-900 tracking-tight">Automated dashboard</h2>
+              <p class="text-sm text-gray-500 mt-0.5">The overall situation of the school at a glance</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="seedDemoData()" class="px-3.5 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition-all flex items-center gap-1.5 shadow-sm">
+                <i class="fa-solid fa-wand-magic-sparkles text-emerald-600"></i>
+                Populate Demo Data
+              </button>
+              <button onclick="clearDashboardData()" class="px-3 py-2 text-xs font-medium text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-all flex items-center gap-1.5 shadow-sm">
+                <i class="fa-solid fa-trash-can text-gray-400"></i>
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <!-- 7 Core Metric Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-2 gap-4">
+            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-blue-500 text-white flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-user-group"></i>
+              </div>
+              <div>
+                <p class="text-xs font-medium text-gray-500">Total students</p>
+                <h3 id="stat-students" class="text-xl font-bold text-gray-900 mt-0.5">0</h3>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-wallet"></i>
+              </div>
+              <div>
+                <p class="text-xs font-medium text-gray-500">Payment collected</p>
+                <h3 id="stat-collected" class="text-xl font-bold text-gray-900 mt-0.5">0 Birr</h3>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-amber-500 text-white flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-circle-exclamation"></i>
+              </div>
+              <div>
+                <p class="text-xs font-medium text-gray-500">Unpaid balance</p>
+                <h3 id="stat-unpaid" class="text-xl font-bold text-gray-900 mt-0.5">0 Birr</h3>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-purple-500 text-white flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-percent"></i>
+              </div>
+              <div>
+                <p class="text-xs font-medium text-gray-500">Attendance rate (month)</p>
+                <h3 id="stat-attendance" class="text-xl font-bold text-gray-900 mt-0.5">No information</h3>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-teal-500 text-white flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-chart-line"></i>
+              </div>
+              <div>
+                <p class="text-xs font-medium text-gray-500">Total income</p>
+                <h3 id="stat-income" class="text-xl font-bold text-gray-900 mt-0.5">0 Birr</h3>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-rose-500 text-white flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-arrow-trend-down"></i>
+              </div>
+              <div>
+                <p class="text-xs font-medium text-gray-500">Total cost</p>
+                <h3 id="stat-cost" class="text-xl font-bold text-gray-900 mt-0.5">0 Birr</h3>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4 sm:col-span-2 lg:col-span-1">
+              <div class="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-arrow-trend-up"></i>
+              </div>
+              <div>
+                <p class="text-xs font-medium text-gray-500">Net profit</p>
+                <h3 id="stat-profit" class="text-xl font-bold text-gray-900 mt-0.5">0 Birr</h3>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts -->
+          <div class="space-y-6">
+            <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+              <h3 class="text-base font-semibold text-gray-900 mb-4">Monthly income and expenses</h3>
+              <div id="incomeChartContainer" class="relative h-64 w-full flex items-center justify-start text-sm text-gray-400 font-normal">
+                <span id="incomeEmptyMessage">No information yet.</span>
+                <canvas id="incomeExpensesChart" class="w-full h-full hidden"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col justify-between min-h-[320px]">
+              <h3 class="text-base font-semibold text-gray-900 mb-4">Payment status</h3>
+              <div class="flex-1 flex items-center justify-center relative min-h-[180px]">
+                <span id="paymentEmptyMessage" class="text-sm text-gray-400 absolute">No payment details to render yet.</span>
+                <div class="w-full h-52 max-w-md">
+                  <canvas id="paymentStatusChart" class="hidden"></canvas>
+                </div>
+              </div>
+              <div class="pt-6 border-t border-gray-100 flex items-center justify-center gap-6 text-xs text-gray-600">
+                <div class="flex items-center gap-2"><span class="w-4 h-2 bg-emerald-400 rounded-sm"></span><span>ተከፍሏል</span></div>
+                <div class="flex items-center gap-2"><span class="w-4 h-2 bg-amber-400 rounded-sm"></span><span>በከፊል ተከፍሏል</span></div>
+                <div class="flex items-center gap-2"><span class="w-4 h-2 bg-rose-500 rounded-sm"></span><span>አልተከፈለም</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TAB: PROOF OF RESULTS & OFFICIAL PRINTABLE TRANSCRIPT ================= -->
+        <section id="tab-proof-results" class="tab-content hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
+            <div>
+              <h2 class="text-2xl font-bold text-gray-900">Proof of Results & Official Transcripts</h2>
+              <p class="text-sm text-gray-500">Generate, view, and print official student academic transcripts</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <select id="transcriptStudentSelect" onchange="generateTranscriptView()" class="px-3.5 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                <!-- Dynamically populated -->
+              </select>
+              <button onclick="window.print()" class="px-4 py-2 bg-emerald-600 text-white text-sm font-semibold rounded-lg hover:bg-emerald-700 shadow-sm flex items-center gap-2">
+                <i class="fa-solid fa-print"></i> Print Official Transcript
+              </button>
+            </div>
+          </div>
+
+          <!-- PRINTABLE OFFICIAL TRANSCRIPT DOCUMENT AREA -->
+          <div id="printableTranscriptArea" class="bg-white border-2 border-gray-300 p-8 md:p-12 rounded-2xl shadow-lg max-w-4xl mx-auto space-y-6">
+            
+            <!-- Official Header -->
+            <div class="text-center border-b-2 border-gray-800 pb-6 space-y-2">
+              <div class="flex justify-center items-center gap-3">
+                <i class="fa-solid fa-building-columns text-3xl text-emerald-700"></i>
+                <h1 class="text-2xl font-extrabold uppercase tracking-widest text-gray-900">Ethiopian National Academy</h1>
+              </div>
+              <p class="text-xs uppercase font-semibold text-gray-600">Office of the Registrar & Student Records</p>
+              <p class="text-[11px] text-gray-500">P.O. Box 1024, Addis Ababa, Ethiopia • Email: registrar@school.edu.et</p>
+              <div class="mt-2 inline-block px-4 py-1 bg-gray-100 text-xs font-bold uppercase tracking-wider text-gray-800 rounded-full border border-gray-300">
+                Official Student Academic Transcript
+              </div>
+            </div>
+
+            <!-- Student Metadata Grid -->
+            <div class="grid grid-cols-2 gap-4 text-xs border border-gray-200 p-4 rounded-xl bg-gray-50/50">
+              <div>
+                <p class="text-gray-500 font-medium">Student Full Name:</p>
+                <p id="trName" class="font-bold text-gray-900 text-sm">Almaz Tadesse</p>
+              </div>
+              <div>
+                <p class="text-gray-500 font-medium">Student Registration ID:</p>
+                <p id="trId" class="font-bold font-mono text-gray-900 text-sm">STU-1082</p>
+              </div>
+              <div>
+                <p class="text-gray-500 font-medium">Academic Year / Grade:</p>
+                <p id="trGrade" class="font-semibold text-gray-800">2026/2027 • Grade 10-A</p>
+              </div>
+              <div>
+                <p class="text-gray-500 font-medium">Issue Date:</p>
+                <p id="trDate" class="font-semibold text-gray-800">August 20, 2026</p>
+              </div>
+            </div>
+
+            <!-- Course Grades Table -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs text-gray-800 border-collapse">
+                <thead>
+                  <tr class="bg-gray-100 border-y-2 border-gray-800 text-gray-900 uppercase tracking-wider font-bold">
+                    <th class="py-2.5 px-3">Subject Code</th>
+                    <th class="py-2.5 px-3">Course Description</th>
+                    <th class="py-2.5 px-3">Credit Hours</th>
+                    <th class="py-2.5 px-3">Score (100)</th>
+                    <th class="py-2.5 px-3">Letter Grade</th>
+                    <th class="py-2.5 px-3 text-right">Grade Points</th>
+                  </tr>
+                </thead>
+                <tbody id="trSubjectsTable" class="divide-y divide-gray-200 font-medium">
+                  <!-- Generated via JS -->
+                </tbody>
+                <tfoot>
+                  <tr class="border-t-2 border-gray-800 font-bold bg-gray-50">
+                    <td colspan="3" class="py-3 px-3 uppercase text-gray-700">Cumulative Academic Summary</td>
+                    <td id="trAvgScore" class="py-3 px-3 text-gray-900">91.2%</td>
+                    <td id="trOverallGrade" class="py-3 px-3 text-emerald-700">Class Rank #1</td>
+                    <td id="trGpa" class="py-3 px-3 text-right text-sm text-gray-900">GPA: 3.90 / 4.0</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <!-- Grading Scale Legend & Verification Seals -->
+            <div class="grid grid-cols-2 gap-6 text-[10px] text-gray-500 pt-4 border-t border-gray-200">
+              <div>
+                <p class="font-bold uppercase text-gray-700 mb-1">Grading System Scale:</p>
+                <p>A = 90 - 100% (4.0 Points) • B = 80 - 89% (3.0 Points)</p>
+                <p>C = 70 - 79% (2.0 Points) • D = 60 - 69% (1.0 Point)</p>
+                <p>F = Below 60% (Failing grade - 0 Points)</p>
+              </div>
+              <div class="text-right space-y-1">
+                <p class="font-bold text-gray-700">AUTHENTICITY VERIFICATION</p>
+                <p>Digital Checksum ID: <span class="font-mono font-bold text-gray-800">ETH-REG-2026-98124</span></p>
+                <p class="italic">This official document is generated from certified registrar database logs.</p>
+              </div>
+            </div>
+
+            <!-- Signatures Section -->
+            <div class="pt-10 flex items-center justify-between">
+              <div class="text-center w-40">
+                <div class="border-b border-gray-800 pb-1 font-serif text-sm italic text-gray-700">Haile Gebre</div>
+                <p class="text-[10px] font-bold uppercase text-gray-600 mt-1">Class Teacher</p>
+              </div>
+
+              <div class="w-20 h-20 rounded-full border-2 border-dashed border-emerald-600 flex items-center justify-center text-[9px] text-emerald-800 font-bold text-center uppercase p-1">
+                Official Registrar Seal
+              </div>
+
+              <div class="text-center w-40">
+                <div class="border-b border-gray-800 pb-1 font-serif text-sm italic text-gray-700">Dr. Abebe Tessema</div>
+                <p class="text-[10px] font-bold uppercase text-gray-600 mt-1">School Principal</p>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ================= TAB: TEACHER TEST RESULT ================= -->
+        <section id="tab-test-result" class="tab-content hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-gray-900">Teacher Result Entry</h2>
+              <p class="text-sm text-gray-500">Submit class test scores and auto-update student transcripts</p>
+            </div>
+            <button onclick="saveAllTeacherResults()" class="px-4 py-2 bg-brandGreen text-white text-xs font-semibold rounded-lg hover:bg-brandGreenHover shadow-sm flex items-center gap-2">
+              <i class="fa-solid fa-floppy-disk"></i> Submit Results to Registrar
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-gray-100 font-bold text-gray-800">Active Class Roster</div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm text-gray-600">
+                <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider border-b">
+                  <tr>
+                    <th class="px-6 py-3">Student Name</th>
+                    <th class="px-6 py-3">Section</th>
+                    <th class="px-6 py-3">Score Out of 100</th>
+                    <th class="px-6 py-3">Letter Grade</th>
+                  </tr>
+                </thead>
+                <tbody id="testResultTableBody" class="divide-y divide-gray-100">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= OTHER TABS ================= -->
+        <section id="tab-student-registration" class="tab-content hidden space-y-6">
+          <div><h2 class="text-2xl font-bold text-gray-900">Student Registration</h2></div>
+          <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+            <form onsubmit="handleRegisterStudent(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <input type="text" id="regName" required placeholder="Student Name" class="px-3.5 py-2 text-sm border rounded-lg">
+              <input type="number" id="regFee" value="3500" required placeholder="Tuition Fee" class="px-3.5 py-2 text-sm border rounded-lg">
+              <button type="submit" class="md:col-span-2 py-2 bg-brandGreen text-white font-semibold rounded-lg">Register Student</button>
+            </form>
+          </div>
+        </section>
+
+        <section id="tab-generic" class="tab-content hidden space-y-6">
+          <div>
+            <h2 id="genericTitle" class="text-2xl font-bold text-gray-900">Module View</h2>
+            <p class="text-sm text-gray-500">Connected with cloud database</p>
+          </div>
+          <div class="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm text-center">
+            <i class="fa-solid fa-circle-check text-4xl text-brandGreen mb-3"></i>
+            <h3 id="genericSub" class="font-bold text-lg text-gray-800">Module Synced</h3>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    let currentUser = null;
+    let students = [];
+    let incomeChart = null;
+    let paymentChart = null;
+
+    // Google Sign-In Trigger
+    function handleGoogleSignIn() {
+      document.getElementById('googleAuthModal').classList.remove('hidden');
+    }
+
+    function closeGoogleModal() {
+      document.getElementById('googleAuthModal').classList.add('hidden');
+    }
+
+    function confirmGoogleLogin(email, name, photo) {
+      closeGoogleModal();
+      currentUser = { email, name, avatar: photo };
+
+      document.getElementById('loginScreen').classList.add('hidden');
+      const mainApp = document.getElementById('mainApp');
+      mainApp.classList.remove('opacity-30', 'blur-sm');
+
+      document.getElementById('userNameDisplay').innerText = currentUser.name;
+      document.getElementById('userEmailDisplay').innerText = currentUser.email;
+      document.getElementById('userAvatarImg').src = currentUser.avatar;
+      document.getElementById('googleBadge').classList.remove('hidden');
+
+      if (students.length === 0) seedDemoData();
+    }
+
+    function quickFillGmail(email) {
+      document.getElementById('loginEmail').value = email;
+      document.getElementById('loginPassword').value = 'password123';
+    }
+
+    function handleManualLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value;
+      confirmGoogleLogin(email, email.split('@')[0].toUpperCase(), 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=60');
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('mainApp').classList.add('opacity-30', 'blur-sm');
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.toggle('hidden');
+    }
+
+    function switchTab(event, tabId) {
+      if (event) event.preventDefault();
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('active', 'bg-brandGreen', 'text-white', 'shadow-md');
+        btn.classList.add('text-gray-400', 'hover:text-white', 'hover:bg-sidebarHover');
+      });
+
+      const targetBtn = event ? event.currentTarget : document.querySelector(`[onclick*="'${tabId}'"]`);
+      if (targetBtn) {
+        targetBtn.classList.add('active', 'bg-brandGreen', 'text-white', 'shadow-md');
+        targetBtn.classList.remove('text-gray-400', 'hover:text-white', 'hover:bg-sidebarHover');
+      }
+
+      document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.add('hidden');
+        tab.classList.remove('block');
+      });
+
+      const targetTab = document.getElementById(`tab-${tabId}`);
+      if (targetTab) {
+        targetTab.classList.remove('hidden');
+        targetTab.classList.add('block');
+      } else {
+        const genericTab = document.getElementById('tab-generic');
+        document.getElementById('genericTitle').innerText = tabId.replace(/-/g, ' ').toUpperCase();
+        genericTab.classList.remove('hidden');
+        genericTab.classList.add('block');
+      }
+
+      if (tabId === 'proof-results') {
+        populateTranscriptSelect();
+        generateTranscriptView();
+      } else if (tabId === 'test-result') {
+        renderTestResultTable();
+      }
+    }
+
+    function seedDemoData() {
+      students = [
+        { id: 'STU-1082', name: 'Almaz Tadesse', grade: 'Grade 10-A', fee: 3500, status: 'Paid', attendance: true, score: 94 },
+        { id: 'STU-1083', name: 'Dawit Getachew', grade: 'Grade 10-A', fee: 3500, status: 'Paid', attendance: true, score: 88 },
+        { id: 'STU-1084', name: 'Helina Bekele', grade: 'Grade 9-A', fee: 3200, status: 'Partial', attendance: true, score: 79 },
+        { id: 'STU-1085', name: 'Yosef Alemu', grade: 'Grade 11-A', fee: 4000, status: 'Unpaid', attendance: false, score: 65 }
+      ];
+      updateAllSystemData();
+    }
+
+    function clearDashboardData() {
+      students = [];
+      updateAllSystemData();
+    }
+
+    function updateAllSystemData() {
+      const totalStudents = students.length;
+      let collected = 0, unpaid = 0, cost = totalStudents > 0 ? 115000 : 0;
+      let paidCount = 0, partialCount = 0, unpaidCount = 0, presentCount = 0;
+
+      students.forEach(s => {
+        if (s.status === 'Paid') { collected += s.fee; paidCount++; }
+        else if (s.status === 'Partial') { collected += s.fee / 2; unpaid += s.fee / 2; partialCount++; }
+        else { unpaid += s.fee; unpaidCount++; }
+        if (s.attendance) presentCount++;
+      });
+
+      document.getElementById('stat-students').innerText = totalStudents;
+      document.getElementById('stat-collected').innerText = `${collected.toLocaleString()} Birr`;
+      document.getElementById('stat-unpaid').innerText = `${unpaid.toLocaleString()} Birr`;
+      document.getElementById('stat-attendance').innerText = totalStudents > 0 ? Math.round((presentCount / totalStudents) * 100) + '%' : 'No information';
+      document.getElementById('stat-income').innerText = `${collected.toLocaleString()} Birr`;
+      document.getElementById('stat-cost').innerText = `${cost.toLocaleString()} Birr`;
+      document.getElementById('stat-profit').innerText = `${(collected - cost).toLocaleString()} Birr`;
+
+      renderIncomeChart(collected, cost);
+      renderPaymentStatusChart(paidCount, partialCount, unpaidCount);
+      populateTranscriptSelect();
+    }
+
+    function populateTranscriptSelect() {
+      const select = document.getElementById('transcriptStudentSelect');
+      if (!select) return;
+      if (students.length === 0) {
+        select.innerHTML = '<option value="">No Students Enrolled</option>';
+        return;
+      }
+      select.innerHTML = students.map(s => `<option value="${s.id}">${s.name} (${s.id})</option>`).join('');
+    }
+
+    function generateTranscriptView() {
+      if (students.length === 0) return;
+      const id = document.getElementById('transcriptStudentSelect').value || students[0].id;
+      const student = students.find(s => s.id === id) || students[0];
+
+      document.getElementById('trName').innerText = student.name;
+      document.getElementById('trId').innerText = student.id;
+      document.getElementById('trGrade').innerText = `2026/2027 • ${student.grade}`;
+
+      const subjects = [
+        { code: 'MATH-101', name: 'Advanced Mathematics', credits: 4, score: student.score || 90 },
+        { code: 'PHYS-102', name: 'Physics & Mechanics', credits: 4, score: (student.score || 90) - 3 },
+        { code: 'CHEM-103', name: 'General Chemistry', credits: 3, score: (student.score || 90) - 5 },
+        { code: 'ENG-104', name: 'English Literature', credits: 3, score: Math.min(100, (student.score || 90) + 4) },
+        { code: 'AMH-105', name: 'Amharic Language', credits: 3, score: Math.min(100, (student.score || 90) + 2) }
+      ];
+
+      const tbody = document.getElementById('trSubjectsTable');
+      tbody.innerHTML = subjects.map(sub => {
+        let letter = 'A', pts = 4.0;
+        if (sub.score < 60) { letter = 'F'; pts = 0.0; }
+        else if (sub.score < 70) { letter = 'D'; pts = 1.0; }
+        else if (sub.score < 80) { letter = 'C'; pts = 2.0; }
+        else if (sub.score < 90) { letter = 'B'; pts = 3.0; }
+
+        return `
+          <tr>
+            <td class="py-2.5 px-3 font-mono font-bold text-gray-600">${sub.code}</td>
+            <td class="py-2.5 px-3 text-gray-900 font-semibold">${sub.name}</td>
+            <td class="py-2.5 px-3 text-gray-600">${sub.credits}</td>
+            <td class="py-2.5 px-3 font-bold">${sub.score}%</td>
+            <td class="py-2.5 px-3 font-bold text-emerald-700">${letter}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold">${pts.toFixed(1)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderTestResultTable() {
+      const tbody = document.getElementById('testResultTableBody');
+      if (students.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400">No students available.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = students.map(s => `
+        <tr>
+          <td class="px-6 py-3 font-bold text-gray-800">${s.name}</td>
+          <td class="px-6 py-3 text-xs">${s.grade}</td>
+          <td class="px-6 py-3">
+            <input type="number" value="${s.score || 85}" onchange="s.score=parseFloat(this.value); updateAllSystemData();" class="w-20 p-1 border rounded font-bold">
+          </td>
+          <td class="px-6 py-3 font-bold text-emerald-600">${s.score >= 90 ? 'A' : 'B'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderIncomeChart(income, cost) {
+      const msg = document.getElementById('incomeEmptyMessage');
+      const canvas = document.getElementById('incomeExpensesChart');
+      if (students.length === 0) {
+        msg.classList.remove('hidden'); canvas.classList.add('hidden');
+        if (incomeChart) incomeChart.destroy(); return;
+      }
+      msg.classList.add('hidden'); canvas.classList.remove('hidden');
+      if (incomeChart) incomeChart.destroy();
+      incomeChart = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'],
+          datasets: [
+            { label: 'Income', data: [12000, 15000, 18000, 22000, 21000, 25000, 28000, income], backgroundColor: '#00ba70' },
+            { label: 'Expenses', data: [10000, 11000, 12000, 14000, 13000, 15000, 16000, cost], backgroundColor: '#f43f5e' }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    function renderPaymentStatusChart(paid, partial, unpaid) {
+      const msg = document.getElementById('paymentEmptyMessage');
+      const canvas = document.getElementById('paymentStatusChart');
+      if (students.length === 0) {
+        msg.classList.remove('hidden'); canvas.classList.add('hidden');
+        if (paymentChart) paymentChart.destroy(); return;
+      }
+      msg.classList.add('hidden'); canvas.classList.remove('hidden');
+      if (paymentChart) paymentChart.destroy();
+      paymentChart = new Chart(canvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Paid', 'Partial', 'Unpaid'],
+          datasets: [{ data: [paid, partial, unpaid], backgroundColor: ['#34d399', '#fbbf24', '#f87171'] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    window.onload = function() {
+      updateAllSystemData();
+    };
+  </script>
+</body>
+</html>
